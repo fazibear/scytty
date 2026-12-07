@@ -152,19 +152,18 @@ fn braille_dots(
     cell: Size<Pixels>,
     scale: f32,
 ) -> Vec<Bounds<Pixels>> {
-    let left = (f32::from(origin.x) * scale).round();
-    let top = (f32::from(origin.y) * scale).round();
-    let right = (f32::from(origin.x + cell.width) * scale).round();
-    let bottom = (f32::from(origin.y + cell.height) * scale).round();
-    let pitch = ((right - left) / 2.).min((bottom - top) / 4.).floor();
+    let pitch_x = f32::from(cell.width) * scale / 2.;
+    let pitch_y = f32::from(cell.height) * scale / 4.;
+    let pitch = pitch_x.min(pitch_y);
     if pitch < 1. {
         return Vec::new();
     }
     let diameter = (pitch / 2.).floor().max(1.);
-    // Snap the complete 2×4 grid once. Rounding each fractional dot center
-    // independently alternates the gaps (e.g. 4px, 5px, 4px at Windows DPI).
-    let grid_left = ((left + right - pitch - diameter) / 2.).round();
-    let grid_top = ((top + bottom - pitch * 3. - diameter) / 2.).round();
+    // Use the entire cell as a 2×4 lattice. A centered square grid leaves
+    // larger gaps between characters (and rows), visibly grouping charts.
+    // Snap dot positions only after placing them on the continuous lattice.
+    let grid_left = f32::from(origin.x) * scale + (pitch_x - diameter) / 2.;
+    let grid_top = f32::from(origin.y) * scale + (pitch_y - diameter) / 2.;
     // Unicode dots 1–3 are the upper left column, 4–6 the upper
     // right column, then dots 7 and 8 occupy the bottom row.
     [
@@ -183,8 +182,8 @@ fn braille_dots(
     .map(|(_, (x, y))| {
         Bounds::new(
             point(
-                px((grid_left + x as f32 * pitch) / scale),
-                px((grid_top + y as f32 * pitch) / scale),
+                px((grid_left + x as f32 * pitch_x).round() / scale),
+                px((grid_top + y as f32 * pitch_y).round() / scale),
             ),
             size(px(diameter / scale), px(diameter / scale)),
         )

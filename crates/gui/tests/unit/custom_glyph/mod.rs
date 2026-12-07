@@ -155,15 +155,13 @@ fn braille_indicators_have_upright_pixel_aligned_dot_columns() {
     for scale in [1., 1.25, 1.5, 1.75, 2.] {
         let dots = braille_dots(255, origin, cell, scale);
         let physical = |value: Pixels| (f32::from(value) * scale).round() as i32;
-        let pitch = physical(dots[3].left()) - physical(dots[0].left());
+        let pitch_y = f32::from(cell.height) * scale / 4.;
         for column in [[0, 1, 2, 6], [3, 4, 5, 7]] {
             for pair in column.windows(2) {
                 assert_eq!(dots[pair[0]].origin.x, dots[pair[1]].origin.x);
                 assert!(dots[pair[0]].bottom() < dots[pair[1]].top());
-                assert_eq!(
-                    physical(dots[pair[1]].top()) - physical(dots[pair[0]].top()),
-                    pitch
-                );
+                let distance = physical(dots[pair[1]].top()) - physical(dots[pair[0]].top());
+                assert!((distance as f32 - pitch_y).abs() <= 1.);
             }
         }
         for (a, b) in [(0, 3), (1, 4), (2, 5), (6, 7)] {
@@ -193,5 +191,43 @@ fn braille_indicators_have_upright_pixel_aligned_dot_columns() {
     }
     for text in ["", "a", "⣿⣿", "⣿\u{301}"] {
         assert_eq!(Glyph::decode(text, true), None);
+    }
+}
+
+#[test]
+fn braille_charts_keep_even_spacing_across_cell_boundaries() {
+    for cell in [size(px(9.3), px(18.7)), size(px(10.), px(24.))] {
+        for scale in [1., 1.25, 1.5, 1.75, 2.] {
+            let origin = point(px(2.3), px(3.7));
+            let mut columns = Vec::new();
+            let mut rows = Vec::new();
+            for i in 0..12 {
+                let horizontal = braille_dots(
+                    255,
+                    point(origin.x + cell.width * i as f32, origin.y),
+                    cell,
+                    scale,
+                );
+                columns.extend([horizontal[0].left(), horizontal[3].left()]);
+                let vertical = braille_dots(
+                    255,
+                    point(origin.x, origin.y + cell.height * i as f32),
+                    cell,
+                    scale,
+                );
+                rows.extend([
+                    vertical[0].top(),
+                    vertical[1].top(),
+                    vertical[2].top(),
+                    vertical[6].top(),
+                ]);
+            }
+            for (positions, pitch) in [(columns, cell.width / 2.), (rows, cell.height / 4.)] {
+                for pair in positions.windows(2) {
+                    let distance = f32::from(pair[1] - pair[0]) * scale;
+                    assert!((distance - f32::from(pitch) * scale).abs() <= 1.001);
+                }
+            }
+        }
     }
 }
