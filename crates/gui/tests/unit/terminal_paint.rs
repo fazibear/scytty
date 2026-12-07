@@ -23,6 +23,13 @@ fn generic_symbols_center_by_ink_bounds() {
 }
 
 #[test]
+fn temperature_symbols_preserve_font_alignment() {
+    for text in ["°", "℃", "℉"] {
+        assert_eq!(centered_symbol(text), None);
+    }
+}
+
+#[test]
 fn glyph_overhang_is_not_font_specific() {
     for text in ["\u{f179}", "⚠", "➜", "A"] {
         assert_eq!(overhang_columns(&[cell(0, text), cell(1, " ")], 1), 1);

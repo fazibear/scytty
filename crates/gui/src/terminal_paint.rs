@@ -5,6 +5,8 @@ pub(super) fn centered_symbol(text: &str) -> Option<char> {
     let mut chars = text.chars();
     let ch = chars.next()?;
     if chars.next().is_some()
+        // Temperature symbols rely on their font's baseline and raised degree ring.
+        || matches!(ch, '°' | '℃' | '℉')
         || matches!(ch, '\u{2500}'..='\u{259f}' | '\u{2800}'..='\u{28ff}' | '\u{e0b0}'..='\u{e0d7}')
     {
         return None;
