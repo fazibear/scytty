@@ -40,6 +40,9 @@ pub fn segments(text: &str, default: Option<Rgba>) -> Vec<Segment> {
                                 .collect();
                             if let Some(values) = values {
                                 sgr(&values, &mut color, default);
+                                if let (Some(color), Some(default)) = (&mut color, default) {
+                                    color.a = default.a;
+                                }
                             }
                         }
                         break;

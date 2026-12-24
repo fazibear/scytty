@@ -221,8 +221,8 @@ your `right_status` callback can return `ctx.user_vars.right_status or ""`.
 Variables are set with `OSC 1337;SetUserVar=NAME=BASE64_VALUE`, terminated by BEL
 or ST; they survive detach/reattach and work over SSH. Limits: 64 variables per
 tab, 128-byte alphanumeric/underscore names and 4096-byte UTF-8 values. ANSI foreground colors in status text support
-16-color, 256-color and truecolor SGR sequences; reset restores the segment's
-Lua color. Other terminal controls and styling are ignored.
+16-color, 256-color and truecolor SGR sequences; ANSI colors keep the Lua
+segment's alpha, and reset restores its full Lua color. Other terminal controls and styling are ignored.
 
 ```sh
 printf '\033]1337;SetUserVar=right_status=%s\007' "$(printf 'building ' | base64 | tr -d '\n')"

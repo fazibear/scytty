@@ -1,5 +1,22 @@
 use super::*;
 #[test]
+fn ansi_colors_keep_lua_segment_alpha() {
+    let default = gpui::rgba(0xc6d0f580);
+    assert_eq!(
+        segments(
+            "\x1b[32mgreen\x1b[38;5;196mred\x1b[38;2;1;2;3mcustom\x1b[0mreset",
+            Some(default)
+        ),
+        vec![
+            ("green".into(), Some(gpui::rgba(0x00cd0080))),
+            ("red".into(), Some(gpui::rgba(0xff000080))),
+            ("custom".into(), Some(gpui::rgba(0x01020380))),
+            ("reset".into(), Some(default)),
+        ]
+    );
+}
+
+#[test]
 fn prompt_colors_and_control_sequences() {
     let text = "\x1b[32m main \x1b[38;2;1;2;3m✓\x1b[0m done\x1b[K";
     let result = segments(text, None);
