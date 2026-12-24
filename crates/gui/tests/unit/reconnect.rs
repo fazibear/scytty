@@ -20,6 +20,9 @@ fn retries_connection_loss_but_not_invalid_data_or_application_errors() {
     let error =
         anyhow::Error::from(io::Error::from(io::ErrorKind::UnexpectedEof)).context("frame failed");
     assert!(transport_error(&error));
+    assert!(transport_error(
+        &io::Error::from(io::ErrorKind::WouldBlock).into()
+    ));
     assert!(!transport_error(&anyhow::anyhow!("Session rejected")));
     for message in [
         scytty_common::protocol::SESSION_ATTACHED_ERROR,
@@ -27,6 +30,10 @@ fn retries_connection_loss_but_not_invalid_data_or_application_errors() {
     ] {
         assert!(!transport_error(&anyhow::anyhow!(message)), "{message}");
     }
+    use scytty_common::protocol::{SESSION_ATTACHED_ERROR, SESSION_REPLACED_ERROR};
+    assert!(stale_attach(SESSION_ATTACHED_ERROR));
+    assert!(!stale_attach(SESSION_REPLACED_ERROR));
+    assert!(!stale_attach("Session rejected"));
     assert!(!transport_error(&anyhow::Error::from(io::Error::from(
         io::ErrorKind::InvalidData
     ))));

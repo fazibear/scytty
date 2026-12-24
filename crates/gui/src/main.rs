@@ -253,6 +253,7 @@ impl Gui {
         self.error = None;
         self.remote_restart = None;
         self.disconnect();
+        let automatic = self.reconnect.is_some();
         let host = self.host.clone();
         let session = self.session.clone();
         let bin = self.bin.clone();
@@ -265,6 +266,9 @@ impl Gui {
         cx.spawn(async move |view, cx| {
             let result = task.await;
             let _ = view.update(cx, |view, cx| {
+                if automatic && view.reconnect.is_none() {
+                    return;
+                }
                 match result {
                     Ok(connected) => {
                         view.last_server_update = Instant::now();
@@ -529,7 +533,11 @@ impl Gui {
                     self.update_native_progress(window, false, cx);
                 }
                 Update::Error(message) => {
-                    self.connection_failed(anyhow::anyhow!(message), cx);
+                    if self.reconnect.is_some() && reconnect::stale_attach(&message) {
+                        self.retry_connection(cx);
+                    } else {
+                        self.connection_failed(anyhow::anyhow!(message), cx);
+                    }
                     return Ok(());
                 }
             }
@@ -1373,7 +1381,7 @@ impl Render for Gui {
             self.connecting.then(|| {
                 let host = self.host.as_deref().unwrap_or("local server");
                 match &self.reconnect {
-                    Some(retry) => format!("Reconnecting to {host}… (attempt {})", retry.attempts),
+                    Some(_) => format!("Reconnecting to {host}…"),
                     None => format!("Connecting to {host}…"),
                 }
             })

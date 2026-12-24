@@ -870,6 +870,18 @@ impl Gui {
                             .flex()
                             .mt(px(8.))
                             .gap(px(8.))
+                            .when(self.reconnect.is_some(), |row| {
+                                row.child(
+                                    error_button("stop-reconnecting", "Stop reconnecting")
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.reconnect = None;
+                                            this.connecting = false;
+                                            this.disconnect();
+                                            this.error = Some("Reconnection stopped.".into());
+                                            cx.notify();
+                                        })),
+                                )
+                            })
                             .when(!self.connecting, |row| {
                                 row.child(error_button("copy-error", "Copy error").on_click(
                                     move |_, _, cx| {

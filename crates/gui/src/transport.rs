@@ -36,14 +36,18 @@ pub fn connect_session(
         (Some(host), None) => remote::connect(host)?,
         (None, _) => connect_local()?,
     };
-    attach(connection, session, bin, take_over).map_err(
-        |error| match remote::restart_after_mismatch(host.as_deref()) {
+    attach(connection, session, bin, take_over).map_err(|error| {
+        // A dropped SSH bridge is not a build mismatch for a server the user already chose.
+        if existing_path.is_some() && reconnect::transport_error(&error) {
+            return error;
+        }
+        match remote::restart_after_mismatch(host.as_deref()) {
             Err(warning) if warning.downcast_ref::<remote::RestartRequired>().is_some() => {
                 warning.context(format!("{error:#}"))
             }
             _ => error,
-        },
-    )
+        }
+    })
 }
 
 pub fn attach(
